@@ -357,8 +357,8 @@
         const SPECIAL_AREA_TYPES = {
             SPEED_BOOST: { color: 'rgba(255, 215, 0, 0.3)', name: '加速区', effect: 'speed', multiplier: 1.5 },
             SLOW_ZONE: { color: 'rgba(128, 128, 128, 0.3)', name: '减速区', effect: 'speed', multiplier: 0.5 },
-            HEAL_ZONE: { color: 'rgba(105, 240, 174, 0.3)', name: '治疗区', effect: 'heal', amount: 0.1 },
-            DAMAGE_ZONE: { color: 'rgba(255, 87, 34, 0.3)', name: '危险区', effect: 'damage', amount: 0.2 }
+            HEAL_ZONE: { color: 'rgba(105, 240, 174, 0.3)', name: '治疗区', effect: 'heal', amount: 2 },
+            DAMAGE_ZONE: { color: 'rgba(255, 87, 34, 0.3)', name: '危险区', effect: 'damage', amount: 3 }
         };
 
         const shopItems = {
@@ -565,6 +565,8 @@
         let spawnTimer = 0;
         let enemiesSpawned = 0;
         let bossesSpawned = 0;
+        let specialAreaCooldown = 0;
+        let lavaCooldown = 0;
 
         function generateObstaclesForLevel(levelIndex) {
             switch (levelIndex) {
@@ -598,6 +600,8 @@
             spawnTimer = 0;
             enemiesSpawned = 0;
             bossesSpawned = 0;
+            specialAreaCooldown = 0;
+            lavaCooldown = 0;
             
             obstacles = generateObstaclesForLevel(1);
             treasures = JSON.parse(JSON.stringify(currentLevel.treasures));
@@ -625,6 +629,8 @@
             enemiesSpawned = 0;
             bossesSpawned = 0;
             spawnTimer = 0;
+            specialAreaCooldown = 0;
+            lavaCooldown = 0;
             
             player.x = 50;
             player.y = 250;
@@ -650,6 +656,7 @@
         }
 
         function updateUI() {
+            health = Math.floor(health);
             document.getElementById('meritCount').textContent = merit;
             document.getElementById('healthCount').textContent = health;
             document.getElementById('levelCount').textContent = level;
@@ -764,25 +771,46 @@
             let currentSpeed = player.speed;
             let speedMultiplier = 1;
             
+            if (specialAreaCooldown > 0) {
+                specialAreaCooldown -= deltaTime;
+            }
+            
+            let inSpecialArea = false;
+            let specialAreaEffect = null;
+            
             specialAreas.forEach(area => {
                 const areaRect = { x: area.x, y: area.y, width: area.width, height: area.height };
                 if (checkCollision(player, areaRect)) {
                     const areaType = SPECIAL_AREA_TYPES[area.type];
                     if (areaType.effect === 'speed') {
                         speedMultiplier = areaType.multiplier;
-                    } else if (areaType.effect === 'heal') {
-                        health = Math.min(100, health + areaType.amount);
-                        updateUI();
-                    } else if (areaType.effect === 'damage') {
-                        health -= areaType.amount;
-                        if (health <= 0) {
-                            health = 0;
-                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
-                        }
-                        updateUI();
+                        inSpecialArea = true;
+                    } else if (areaType.effect === 'heal' || areaType.effect === 'damage') {
+                        inSpecialArea = true;
+                        specialAreaEffect = areaType;
                     }
                 }
             });
+            
+            if (inSpecialArea && specialAreaEffect && specialAreaCooldown <= 0) {
+                if (specialAreaEffect.effect === 'heal') {
+                    const healAmount = Math.floor(specialAreaEffect.amount);
+                    health = Math.min(100, Math.floor(health + healAmount));
+                    createFloatingText(player.x + player.width / 2, player.y - 10, `+${healAmount}`, '#69f0ae');
+                    updateUI();
+                } else if (specialAreaEffect.effect === 'damage') {
+                    const damageAmount = Math.floor(specialAreaEffect.amount);
+                    health = Math.max(0, Math.floor(health - damageAmount));
+                    createFloatingText(player.x + player.width / 2, player.y - 10, `-${damageAmount}`, '#ff6b6b');
+                    createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff6b6b', 5);
+                    if (health <= 0) {
+                        health = 0;
+                        showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                    }
+                    updateUI();
+                }
+                specialAreaCooldown = 1000;
+            }
             
             currentSpeed = player.speed * speedMultiplier;
             
@@ -797,6 +825,12 @@
             const testRect = { x: newX, y: newY, width: player.width, height: player.height };
             let canMove = true;
             
+            if (lavaCooldown > 0) {
+                lavaCooldown -= deltaTime;
+            }
+            
+            let inLava = false;
+            
             obstacles.forEach(obs => {
                 const obsType = OBSTACLE_TYPES[obs.type];
                 if (obsType.solid) {
@@ -807,15 +841,23 @@
                 } else if (obsType.damage && obsType.damage > 0) {
                     const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
                     if (checkCollision(testRect, obsRect)) {
-                        health -= obsType.damage * (deltaTime / 1000);
-                        if (health <= 0) {
-                            health = 0;
-                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
-                        }
-                        updateUI();
+                        inLava = true;
                     }
                 }
             });
+            
+            if (inLava && lavaCooldown <= 0) {
+                const lavaDamage = Math.floor(OBSTACLE_TYPES.LAVA.damage);
+                health = Math.max(0, Math.floor(health - lavaDamage));
+                createFloatingText(player.x + player.width / 2, player.y - 10, `-${lavaDamage}`, '#ff5722');
+                createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff5722', 8);
+                if (health <= 0) {
+                    health = 0;
+                    showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                }
+                updateUI();
+                lavaCooldown = 1000;
+            }
             
             if (canMove) {
                 if (newX >= 0 && newX <= canvas.width - player.width) {
@@ -888,10 +930,11 @@
                 }
                 
                 if (checkCollision(player, enemy) && enemy.attackCooldown <= 0) {
-                    health -= enemy.damage;
+                    const damageAmount = Math.floor(enemy.damage);
+                    health = Math.max(0, Math.floor(health - damageAmount));
                     enemy.attackCooldown = 1000;
                     createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff0000', 8);
-                    createFloatingText(player.x, player.y - 20, `-${enemy.damage}`, '#ff6b6b');
+                    createFloatingText(player.x, player.y - 20, `-${damageAmount}`, '#ff6b6b');
                     
                     if (health <= 0) {
                         health = 0;
@@ -1400,8 +1443,9 @@
                         });
                         createFloatingText(x, y - 10, `攻击力 +${blockData.attackBonus}`, '#4caf50');
                     } else if (blockData.type === 'heal') {
-                        health = Math.min(100, health + blockData.healAmount);
-                        createFloatingText(x, y - 10, `生命 +${blockData.healAmount}`, '#69f0ae');
+                        const healAmount = Math.floor(blockData.healAmount);
+                        health = Math.min(100, Math.floor(health + healAmount));
+                        createFloatingText(x, y - 10, `+${healAmount}`, '#69f0ae');
                         createParticles(player.x + player.width / 2, player.y + player.height / 2, '#69f0ae', 10);
                     }
                     
