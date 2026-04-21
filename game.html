@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>好妖不挡道 - 西游记冒险游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #ffd700, #ff8c00, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            font-size: 1.2rem;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 30px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,215,0,0.5);
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .merit-icon {
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle, #ffd700 0%, #ff8c00 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255,215,0,0.8);
+        }
+
+        .heart-icon {
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle, #ff6b6b 0%, #ee5a5a 100%);
+            border-radius: 50% 50% 0 0;
+            transform: rotate(-45deg);
+            box-shadow: 0 0 10px rgba(255,107,107,0.8);
+        }
+
+        #gameCanvas {
+            border: 4px solid rgba(255,215,0,0.6);
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(255,215,0,0.3);
+            cursor: crosshair;
+        }
+
+        .shop-panel {
+            background: rgba(0,0,0,0.5);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,215,0,0.5);
+            width: 800px;
+        }
+
+        .shop-title {
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+            color: #ffd700;
+            text-align: center;
+        }
+
+        .shop-items {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .shop-item {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .shop-item:hover {
+            background: rgba(255,215,0,0.2);
+            border-color: rgba(255,215,0,0.6);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255,215,0,0.3);
+        }
+
+        .shop-item.selected {
+            background: rgba(255,215,0,0.3);
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+
+        .shop-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .block-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .block-cost {
+            color: #ffd700;
+            font-size: 0.85rem;
+        }
+
+        .block-desc {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        .instructions {
+            font-size: 0.9rem;
+            color: #ccc;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px 50px;
+            border-radius: 15px;
+            border: 3px solid rgba(255,215,0,0.6);
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-text {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .modal-btn {
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #1a1a2e;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255,215,0,0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">好妖不挡道</h1>
+        
+        <div class="game-info">
+            <div class="info-item">
+                <div class="merit-icon"></div>
+                <span>功德: <span id="meritCount">0</span></span>
+            </div>
+            <div class="info-item">
+                <div class="heart-icon"></div>
+                <span>生命: <span id="healthCount">100</span></span>
+            </div>
+            <div class="info-item">
+                <span>关卡: <span id="levelCount">1</span></span>
+            </div>
+            <div class="info-item">
+                <span>攻击力: <span id="attackCount">10</span></span>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div class="shop-panel">
+            <div class="shop-title">🏪 方块商店 (点击选择后在地图上放置)</div>
+            <div class="shop-items">
+                <div class="shop-item" data-block="attack1">
+                    <div class="block-name">⚔️ 攻击方块 I</div>
+                    <div class="block-cost">💎 20 功德</div>
+                    <div class="block-desc">攻击力 +5</div>
+                </div>
+                <div class="shop-item" data-block="attack2">
+                    <div class="block-name">⚔️ 攻击方块 II</div>
+                    <div class="block-cost">💎 50 功德</div>
+                    <div class="block-desc">攻击力 +15</div>
+                </div>
+                <div class="shop-item" data-block="attack3">
+                    <div class="block-name">⚔️ 攻击方块 III</div>
+                    <div class="block-cost">💎 100 功德</div>
+                    <div class="block-desc">攻击力 +30</div>
+                </div>
+                <div class="shop-item" data-block="heal">
+                    <div class="block-name">❤️ 治疗方块</div>
+                    <div class="block-cost">💎 30 功德</div>
+                    <div class="block-desc">恢复 30 生命</div>
+                </div>
+            </div>
+            <div class="instructions">
+                💡 提示：使用 WASD 或 方向键 移动角色 | 点击妖怪消灭它们 | 消灭妖怪获得功德
+            </div>
+        </div>
+    </div>
+
+    <div id="gameOverModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="gameOverTitle">游戏结束</h2>
+            <p class="modal-text" id="gameOverText">师傅被妖怪抓走了...</p>
+            <button class="modal-btn" id="restartBtn">重新开始</button>
+        </div>
+    </div>
+
+    <div id="startModal" class="modal show">
+        <div class="modal-content">
+            <h2 class="modal-title">好妖不挡道</h2>
+            <p class="modal-text">
+                唐僧师徒西天取经，途中遇到无数妖怪阻拦。<br><br>
+                <strong>🗺️ 三关特色地图：</strong><br>
+                🌳 第1关 - 花果山：茂密森林，探索隐藏宝藏<br>
+                🌊 第2关 - 流沙河：河流阻隔，寻找安全路径<br>
+                🔥 第3关 - 火焰山：熔岩遍布，步步惊心<br><br>
+                <strong>🎮 操作说明：</strong><br>
+                • WASD / 方向键：移动角色<br>
+                • 鼠标点击：消灭妖怪<br>
+                • 商店购买：放置方块提升能力<br>
+                • 探索地图：收集宝箱获得功德<br>
+                • 注意特殊区域：加速区/减速区/治疗区/危险区
+            </p>
+            <button class="modal-btn" id="startBtn">开始冒险</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const GameState = {
+            MENU: 'menu',
+            PLAYING: 'playing',
+            GAME_OVER: 'gameover',
+            LEVEL_COMPLETE: 'levelcomplete'
+        };
+
+        let gameState = GameState.MENU;
+        let merit = 0;
+        let health = 100;
+        let level = 1;
+        let attackPower = 10;
+        let selectedBlock = null;
+        
+        const player = {
+            x: 50,
+            y: 250,
+            width: 40,
+            height: 40,
+            speed: 4,
+            color: '#ffd700',
+            frameIndex: 0,
+            frameTimer: 0
+        };
+
+        const keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        let enemies = [];
+        let blocks = [];
+        let particles = [];
+        let floatingTexts = [];
+        let master = null;
+        let obstacles = [];
+        let treasures = [];
+        let specialAreas = [];
+
+        const TILE_SIZE = 50;
+        const MAP_WIDTH = 16;
+        const MAP_HEIGHT = 10;
+
+        const OBSTACLE_TYPES = {
+            TREE: { color: '#2e7d32', name: '树木', solid: true, emoji: '🌳' },
+            ROCK: { color: '#795548', name: '石头', solid: true, emoji: '🪨' },
+            WALL: { color: '#5d4037', name: '墙壁', solid: true, emoji: '🧱' },
+            RIVER: { color: '#2196f3', name: '河流', solid: true, emoji: '🌊', damage: 0 },
+            LAVA: { color: '#ff5722', name: '熔岩', solid: false, emoji: '🔥', damage: 5 },
+            BUSH: { color: '#4caf50', name: '灌木', solid: false, emoji: '🌿' }
+        };
+
+        const SPECIAL_AREA_TYPES = {
+            SPEED_BOOST: { color: 'rgba(255, 215, 0, 0.3)', name: '加速区', effect: 'speed', multiplier: 1.5 },
+            SLOW_ZONE: { color: 'rgba(128, 128, 128, 0.3)', name: '减速区', effect: 'speed', multiplier: 0.5 },
+            HEAL_ZONE: { color: 'rgba(105, 240, 174, 0.3)', name: '治疗区', effect: 'heal', amount: 0.1 },
+            DAMAGE_ZONE: { color: 'rgba(255, 87, 34, 0.3)', name: '危险区', effect: 'damage', amount: 0.2 }
+        };
+
+        const shopItems = {
+            attack1: { cost: 20, attackBonus: 5, type: 'attack', name: '攻击方块 I', color: '#ff6b6b' },
+            attack2: { cost: 50, attackBonus: 15, type: 'attack', name: '攻击方块 II', color: '#ff5252' },
+            attack3: { cost: 100, attackBonus: 30, type: 'attack', name: '攻击方块 III', color: '#d32f2f' },
+            heal: { cost: 30, healAmount: 30, type: 'heal', name: '治疗方块', color: '#69f0ae' }
+        };
+
+        const enemyTypes = {
+            small: { 
+                hp: 20, 
+                damage: 5, 
+                speed: 1.5, 
+                merit: 10, 
+                color: '#8bc34a', 
+                size: 30,
+                name: '小妖'
+            },
+            medium: { 
+                hp: 50, 
+                damage: 10, 
+                speed: 1, 
+                merit: 25, 
+                color: '#ff9800', 
+                size: 40,
+                name: '中妖'
+            },
+            boss: { 
+                hp: 150, 
+                damage: 20, 
+                speed: 0.5, 
+                merit: 80, 
+                color: '#9c27b0', 
+                size: 50,
+                name: '妖王'
+            }
+        };
+
+        const levels = [
+            {
+                name: '花果山',
+                description: '猴王的故乡，树木茂密的绿色森林',
+                enemyCount: 8,
+                bossCount: 0,
+                masterPosition: { x: 700, y: 250 },
+                spawnInterval: 2000,
+                theme: {
+                    bgColor1: '#2d5a27',
+                    bgColor2: '#1a3d15',
+                    accentColor: '#4caf50'
+                },
+                levelIndex: 1,
+                treasures: [
+                    { x: 300, y: 100, merit: 30, collected: false },
+                    { x: 500, y: 350, merit: 25, collected: false }
+                ],
+                specialAreas: [
+                    { x: 200, y: 200, width: 100, height: 100, type: 'SPEED_BOOST' },
+                    { x: 600, y: 50, width: 100, height: 100, type: 'HEAL_ZONE' }
+                ]
+            },
+            {
+                name: '流沙河',
+                description: '汹涌的河流横亘眼前，需要找到安全的路径',
+                enemyCount: 12,
+                bossCount: 1,
+                masterPosition: { x: 700, y: 250 },
+                spawnInterval: 1500,
+                theme: {
+                    bgColor1: '#1565c0',
+                    bgColor2: '#0d47a1',
+                    accentColor: '#2196f3'
+                },
+                levelIndex: 2,
+                treasures: [
+                    { x: 150, y: 50, merit: 40, collected: false },
+                    { x: 400, y: 400, merit: 35, collected: false },
+                    { x: 650, y: 100, merit: 50, collected: false }
+                ],
+                specialAreas: [
+                    { x: 100, y: 300, width: 150, height: 100, type: 'SLOW_ZONE' },
+                    { x: 550, y: 350, width: 100, height: 100, type: 'SPEED_BOOST' }
+                ]
+            },
+            {
+                name: '火焰山',
+                description: '炽热的熔岩遍布四周，每一步都要小心翼翼',
+                enemyCount: 15,
+                bossCount: 2,
+                masterPosition: { x: 700, y: 250 },
+                spawnInterval: 1200,
+                theme: {
+                    bgColor1: '#bf360c',
+                    bgColor2: '#870000',
+                    accentColor: '#ff5722'
+                },
+                levelIndex: 3,
+                treasures: [
+                    { x: 100, y: 150, merit: 60, collected: false },
+                    { x: 350, y: 300, merit: 55, collected: false },
+                    { x: 600, y: 400, merit: 70, collected: false },
+                    { x: 450, y: 50, merit: 80, collected: false }
+                ],
+                specialAreas: [
+                    { x: 250, y: 100, width: 100, height: 100, type: 'DAMAGE_ZONE' },
+                    { x: 500, y: 250, width: 100, height: 100, type: 'HEAL_ZONE' },
+                    { x: 150, y: 350, width: 100, height: 100, type: 'SPEED_BOOST' }
+                ]
+            }
+        ];
+
+        function generateLevel1Obstacles() {
+            const obs = [];
+            
+            for (let x = 4; x < 8; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'TREE' });
+            }
+            
+            for (let y = 4; y < 8; y++) {
+                obs.push({ x: 250, y: y * TILE_SIZE, type: 'ROCK' });
+            }
+            
+            obs.push({ x: 450, y: 200, type: 'TREE' });
+            obs.push({ x: 500, y: 200, type: 'TREE' });
+            obs.push({ x: 550, y: 200, type: 'TREE' });
+            
+            obs.push({ x: 350, y: 350, type: 'ROCK' });
+            obs.push({ x: 400, y: 350, type: 'ROCK' });
+            obs.push({ x: 450, y: 350, type: 'ROCK' });
+            
+            obs.push({ x: 600, y: 300, type: 'BUSH' });
+            obs.push({ x: 650, y: 300, type: 'BUSH' });
+            
+            return obs;
+        }
+
+        function generateLevel2Obstacles() {
+            const obs = [];
+            
+            for (let y = 0; y < MAP_HEIGHT; y++) {
+                if (y !== 2 && y !== 3 && y !== 7) {
+                    obs.push({ x: 300, y: y * TILE_SIZE, type: 'RIVER' });
+                    obs.push({ x: 350, y: y * TILE_SIZE, type: 'RIVER' });
+                }
+            }
+            
+            for (let y = 0; y < MAP_HEIGHT; y++) {
+                if (y !== 1 && y !== 5 && y !== 8) {
+                    obs.push({ x: 550, y: y * TILE_SIZE, type: 'RIVER' });
+                    obs.push({ x: 600, y: y * TILE_SIZE, type: 'RIVER' });
+                }
+            }
+            
+            obs.push({ x: 150, y: 100, type: 'ROCK' });
+            obs.push({ x: 200, y: 200, type: 'ROCK' });
+            obs.push({ x: 450, y: 150, type: 'TREE' });
+            obs.push({ x: 450, y: 300, type: 'TREE' });
+            
+            return obs;
+        }
+
+        function generateLevel3Obstacles() {
+            const obs = [];
+            
+            for (let x = 1; x < 4; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'LAVA' });
+            }
+            for (let x = 6; x < 9; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'LAVA' });
+            }
+            
+            for (let x = 2; x < 5; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 300, type: 'LAVA' });
+            }
+            for (let x = 8; x < 11; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 300, type: 'LAVA' });
+            }
+            
+            for (let y = 1; y < 4; y++) {
+                obs.push({ x: 200, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            for (let y = 5; y < 8; y++) {
+                obs.push({ x: 200, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            
+            for (let y = 2; y < 5; y++) {
+                obs.push({ x: 450, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            for (let y = 6; y < 9; y++) {
+                obs.push({ x: 450, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            
+            obs.push({ x: 650, y: 50, type: 'ROCK' });
+            obs.push({ x: 650, y: 400, type: 'ROCK' });
+            
+            return obs;
+        }
+
+        let currentLevel = levels[0];
+        let spawnTimer = 0;
+        let enemiesSpawned = 0;
+        let bossesSpawned = 0;
+
+        function generateObstaclesForLevel(levelIndex) {
+            switch (levelIndex) {
+                case 1:
+                    return generateLevel1Obstacles();
+                case 2:
+                    return generateLevel2Obstacles();
+                case 3:
+                    return generateLevel3Obstacles();
+                default:
+                    return [];
+            }
+        }
+
+        function initGame() {
+            merit = 0;
+            health = 100;
+            level = 1;
+            attackPower = 10;
+            selectedBlock = null;
+            
+            player.x = 50;
+            player.y = 250;
+            
+            enemies = [];
+            blocks = [];
+            particles = [];
+            floatingTexts = [];
+            
+            currentLevel = levels[0];
+            spawnTimer = 0;
+            enemiesSpawned = 0;
+            bossesSpawned = 0;
+            
+            obstacles = generateObstaclesForLevel(1);
+            treasures = JSON.parse(JSON.stringify(currentLevel.treasures));
+            specialAreas = JSON.parse(JSON.stringify(currentLevel.specialAreas));
+            
+            master = {
+                x: currentLevel.masterPosition.x,
+                y: currentLevel.masterPosition.y,
+                width: 40,
+                height: 50,
+                rescued: false
+            };
+            
+            updateUI();
+        }
+
+        function nextLevel() {
+            level++;
+            if (level > levels.length) {
+                showGameOver('恭喜通关！', '你成功解救了师傅，师徒四人继续西天取经！', true);
+                return;
+            }
+            
+            currentLevel = levels[level - 1];
+            enemiesSpawned = 0;
+            bossesSpawned = 0;
+            spawnTimer = 0;
+            
+            player.x = 50;
+            player.y = 250;
+            
+            enemies = [];
+            particles = [];
+            floatingTexts = [];
+            
+            obstacles = generateObstaclesForLevel(level);
+            treasures = JSON.parse(JSON.stringify(currentLevel.treasures));
+            specialAreas = JSON.parse(JSON.stringify(currentLevel.specialAreas));
+            
+            master = {
+                x: currentLevel.masterPosition.x,
+                y: currentLevel.masterPosition.y,
+                width: 40,
+                height: 50,
+                rescued: false
+            };
+            
+            updateUI();
+            gameState = GameState.PLAYING;
+        }
+
+        function updateUI() {
+            document.getElementById('meritCount').textContent = merit;
+            document.getElementById('healthCount').textContent = health;
+            document.getElementById('levelCount').textContent = level;
+            document.getElementById('attackCount').textContent = attackPower;
+            
+            document.querySelectorAll('.shop-item').forEach(item => {
+                const blockType = item.dataset.block;
+                const itemData = shopItems[blockType];
+                
+                item.classList.remove('selected', 'disabled');
+                
+                if (selectedBlock === blockType) {
+                    item.classList.add('selected');
+                }
+                
+                if (merit < itemData.cost) {
+                    item.classList.add('disabled');
+                }
+            });
+        }
+
+        function spawnEnemy() {
+            if (enemiesSpawned >= currentLevel.enemyCount && bossesSpawned >= currentLevel.bossCount) {
+                return;
+            }
+            
+            let type;
+            if (bossesSpawned < currentLevel.bossCount && Math.random() < 0.2) {
+                type = 'boss';
+                bossesSpawned++;
+            } else if (enemiesSpawned < currentLevel.enemyCount) {
+                type = Math.random() < 0.7 ? 'small' : 'medium';
+                enemiesSpawned++;
+            } else {
+                return;
+            }
+            
+            const typeData = enemyTypes[type];
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            
+            switch (side) {
+                case 0:
+                    x = Math.random() * (canvas.width - typeData.size);
+                    y = -typeData.size;
+                    break;
+                case 1:
+                    x = Math.random() * (canvas.width - typeData.size);
+                    y = canvas.height;
+                    break;
+                case 2:
+                    x = -typeData.size;
+                    y = Math.random() * (canvas.height - typeData.size);
+                    break;
+                case 3:
+                    x = canvas.width;
+                    y = Math.random() * (canvas.height - typeData.size);
+                    break;
+            }
+            
+            enemies.push({
+                x: x,
+                y: y,
+                width: typeData.size,
+                height: typeData.size,
+                hp: typeData.hp,
+                maxHp: typeData.hp,
+                damage: typeData.damage,
+                speed: typeData.speed,
+                merit: typeData.merit,
+                color: typeData.color,
+                type: type,
+                name: typeData.name,
+                hitTimer: 0,
+                attackCooldown: 0
+            });
+        }
+
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 1,
+                    color: color,
+                    size: Math.random() * 6 + 2
+                });
+            }
+        }
+
+        function createFloatingText(x, y, text, color = '#ffd700') {
+            floatingTexts.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 1,
+                vy: -2
+            });
+        }
+
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function updatePlayer(deltaTime) {
+            let currentSpeed = player.speed;
+            let speedMultiplier = 1;
+            
+            specialAreas.forEach(area => {
+                const areaRect = { x: area.x, y: area.y, width: area.width, height: area.height };
+                if (checkCollision(player, areaRect)) {
+                    const areaType = SPECIAL_AREA_TYPES[area.type];
+                    if (areaType.effect === 'speed') {
+                        speedMultiplier = areaType.multiplier;
+                    } else if (areaType.effect === 'heal') {
+                        health = Math.min(100, health + areaType.amount);
+                        updateUI();
+                    } else if (areaType.effect === 'damage') {
+                        health -= areaType.amount;
+                        if (health <= 0) {
+                            health = 0;
+                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                        }
+                        updateUI();
+                    }
+                }
+            });
+            
+            currentSpeed = player.speed * speedMultiplier;
+            
+            let newX = player.x;
+            let newY = player.y;
+            
+            if (keys.up) newY -= currentSpeed;
+            if (keys.down) newY += currentSpeed;
+            if (keys.left) newX -= currentSpeed;
+            if (keys.right) newX += currentSpeed;
+            
+            const testRect = { x: newX, y: newY, width: player.width, height: player.height };
+            let canMove = true;
+            
+            obstacles.forEach(obs => {
+                const obsType = OBSTACLE_TYPES[obs.type];
+                if (obsType.solid) {
+                    const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(testRect, obsRect)) {
+                        canMove = false;
+                    }
+                } else if (obsType.damage && obsType.damage > 0) {
+                    const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(testRect, obsRect)) {
+                        health -= obsType.damage * (deltaTime / 1000);
+                        if (health <= 0) {
+                            health = 0;
+                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                        }
+                        updateUI();
+                    }
+                }
+            });
+            
+            if (canMove) {
+                if (newX >= 0 && newX <= canvas.width - player.width) {
+                    player.x = newX;
+                }
+                if (newY >= 0 && newY <= canvas.height - player.height) {
+                    player.y = newY;
+                }
+            } else {
+                const testX = { x: newX, y: player.y, width: player.width, height: player.height };
+                const testY = { x: player.x, y: newY, width: player.width, height: player.height };
+                
+                let canMoveX = true;
+                let canMoveY = true;
+                
+                obstacles.forEach(obs => {
+                    const obsType = OBSTACLE_TYPES[obs.type];
+                    if (obsType.solid) {
+                        const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                        if (checkCollision(testX, obsRect)) canMoveX = false;
+                        if (checkCollision(testY, obsRect)) canMoveY = false;
+                    }
+                });
+                
+                if (canMoveX && newX >= 0 && newX <= canvas.width - player.width) {
+                    player.x = newX;
+                }
+                if (canMoveY && newY >= 0 && newY <= canvas.height - player.height) {
+                    player.y = newY;
+                }
+            }
+            
+            treasures.forEach((treasure, index) => {
+                if (!treasure.collected) {
+                    const treasureRect = { x: treasure.x, y: treasure.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(player, treasureRect)) {
+                        treasure.collected = true;
+                        merit += treasure.merit;
+                        createParticles(treasure.x + TILE_SIZE / 2, treasure.y + TILE_SIZE / 2, '#ffd700', 15);
+                        createFloatingText(treasure.x + TILE_SIZE / 2, treasure.y, `+${treasure.merit} 功德`, '#ffd700');
+                        updateUI();
+                    }
+                }
+            });
+            
+            player.frameTimer += deltaTime;
+            if (player.frameTimer > 200) {
+                player.frameTimer = 0;
+                player.frameIndex = (player.frameIndex + 1) % 4;
+            }
+        }
+
+        function updateEnemies(deltaTime) {
+            enemies.forEach((enemy, index) => {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist > 0) {
+                    enemy.x += (dx / dist) * enemy.speed;
+                    enemy.y += (dy / dist) * enemy.speed;
+                }
+                
+                if (enemy.hitTimer > 0) {
+                    enemy.hitTimer -= deltaTime;
+                }
+                
+                if (enemy.attackCooldown > 0) {
+                    enemy.attackCooldown -= deltaTime;
+                }
+                
+                if (checkCollision(player, enemy) && enemy.attackCooldown <= 0) {
+                    health -= enemy.damage;
+                    enemy.attackCooldown = 1000;
+                    createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff0000', 8);
+                    createFloatingText(player.x, player.y - 20, `-${enemy.damage}`, '#ff6b6b');
+                    
+                    if (health <= 0) {
+                        health = 0;
+                        showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                    }
+                    
+                    updateUI();
+                }
+            });
+            
+            enemies = enemies.filter(enemy => enemy.hp > 0);
+        }
+
+        function updateParticles(deltaTime) {
+            particles.forEach(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life -= deltaTime / 500;
+                particle.vx *= 0.95;
+                particle.vy *= 0.95;
+            });
+            
+            particles = particles.filter(p => p.life > 0);
+        }
+
+        function updateFloatingTexts(deltaTime) {
+            floatingTexts.forEach(text => {
+                text.y += text.vy;
+                text.life -= deltaTime / 1000;
+            });
+            
+            floatingTexts = floatingTexts.filter(t => t.life > 0);
+        }
+
+        function checkMasterCollision() {
+            if (master && checkCollision(player, master)) {
+                if (enemies.length === 0 && enemiesSpawned >= currentLevel.enemyCount && bossesSpawned >= currentLevel.bossCount) {
+                    master.rescued = true;
+                    createParticles(master.x + master.width / 2, master.y + master.height / 2, '#ffd700', 20);
+                    
+                    if (level >= levels.length) {
+                        showGameOver('恭喜通关！', '你成功解救了师傅，师徒四人继续西天取经！', true);
+                    } else {
+                        showLevelComplete();
+                    }
+                }
+            }
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            
+            const centerX = player.x + player.width / 2;
+            const centerY = player.y + player.height / 2;
+            
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, player.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#f44336';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 10, player.width / 2 - 5, Math.PI, 0);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(centerX - 8, centerY - 2, 4, 0, Math.PI * 2);
+            ctx.arc(centerX + 8, centerY - 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(centerX - 6, centerY - 4, 2, 0, Math.PI * 2);
+            ctx.arc(centerX + 10, centerY - 4, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawEnemy(enemy) {
+            ctx.save();
+            
+            const centerX = enemy.x + enemy.width / 2;
+            const centerY = enemy.y + enemy.height / 2;
+            
+            if (enemy.hitTimer > 0) {
+                ctx.fillStyle = '#fff';
+            } else {
+                ctx.fillStyle = enemy.color;
+            }
+            
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, enemy.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#fff';
+            const eyeSize = enemy.type === 'boss' ? 8 : 6;
+            ctx.beginPath();
+            ctx.arc(centerX - enemy.width / 5, centerY - enemy.height / 6, eyeSize, 0, Math.PI * 2);
+            ctx.arc(centerX + enemy.width / 5, centerY - enemy.height / 6, eyeSize, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(centerX - enemy.width / 5, centerY - enemy.height / 6, eyeSize / 2, 0, Math.PI * 2);
+            ctx.arc(centerX + enemy.width / 5, centerY - enemy.height / 6, eyeSize / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (enemy.type === 'boss') {
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.moveTo(centerX - 15, centerY - enemy.height / 2 - 5);
+                ctx.lineTo(centerX - 10, centerY - enemy.height / 2 - 15);
+                ctx.lineTo(centerX, centerY - enemy.height / 2 - 8);
+                ctx.lineTo(centerX + 10, centerY - enemy.height / 2 - 15);
+                ctx.lineTo(centerX + 15, centerY - enemy.height / 2 - 5);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            const hpBarWidth = enemy.width;
+            const hpBarHeight = 6;
+            const hpPercentage = enemy.hp / enemy.maxHp;
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(enemy.x, enemy.y - 15, hpBarWidth, hpBarHeight);
+            
+            ctx.fillStyle = hpPercentage > 0.5 ? '#4caf50' : hpPercentage > 0.25 ? '#ff9800' : '#f44336';
+            ctx.fillRect(enemy.x, enemy.y - 15, hpBarWidth * hpPercentage, hpBarHeight);
+            
+            ctx.restore();
+        }
+
+        function drawMaster() {
+            if (!master) return;
+            
+            ctx.save();
+            
+            const centerX = master.x + master.width / 2;
+            const centerY = master.y + master.height / 2;
+            
+            ctx.fillStyle = '#ffeb3b';
+            ctx.fillRect(master.x + 5, master.y + 20, master.width - 10, master.height - 20);
+            
+            ctx.fillStyle = '#ffe0b2';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 10, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#8d6e63';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 18, 12, Math.PI, 0);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(centerX - 5, centerY - 10, 2, 0, Math.PI * 2);
+            ctx.arc(centerX + 5, centerY - 10, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (!master.rescued) {
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 20;
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 35, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+            
+            ctx.restore();
+        }
+
+        function drawBlocks() {
+            blocks.forEach(block => {
+                ctx.save();
+                
+                ctx.fillStyle = block.color;
+                ctx.fillRect(block.x, block.y, block.width, block.height);
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(block.x, block.y, block.width, block.height);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                if (block.type === 'attack') {
+                    ctx.fillText('⚔️', block.x + block.width / 2, block.y + block.height / 2);
+                } else if (block.type === 'heal') {
+                    ctx.fillText('❤️', block.x + block.width / 2, block.y + block.height / 2);
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(particle => {
+                ctx.save();
+                ctx.globalAlpha = particle.life;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawFloatingTexts() {
+            floatingTexts.forEach(text => {
+                ctx.save();
+                ctx.globalAlpha = text.life;
+                ctx.fillStyle = text.color;
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(text.text, text.x, text.y);
+                ctx.restore();
+            });
+        }
+
+        function drawBackground() {
+            const theme = currentLevel.theme;
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, theme.bgColor1);
+            gradient.addColorStop(1, theme.bgColor2);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.03)';
+            for (let x = 0; x < canvas.width; x += TILE_SIZE) {
+                for (let y = 0; y < canvas.height; y += TILE_SIZE) {
+                    if ((x / TILE_SIZE + y / TILE_SIZE) % 2 === 0) {
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+            
+            specialAreas.forEach(area => {
+                const areaType = SPECIAL_AREA_TYPES[area.type];
+                ctx.fillStyle = areaType.color;
+                ctx.fillRect(area.x, area.y, area.width, area.height);
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(area.x, area.y, area.width, area.height);
+                ctx.setLineDash([]);
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(areaType.name, area.x + area.width / 2, area.y + area.height / 2);
+            });
+            
+            obstacles.forEach(obs => {
+                const obsType = OBSTACLE_TYPES[obs.type];
+                
+                if (obs.type === 'LAVA') {
+                    const time = Date.now() / 1000;
+                    const pulse = Math.sin(time * 3 + obs.x + obs.y) * 0.2 + 0.8;
+                    ctx.fillStyle = `rgba(255, ${Math.floor(87 * pulse)}, ${Math.floor(34 * pulse)}, 0.8)`;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    for (let i = 0; i < 3; i++) {
+                        const bubbleX = obs.x + Math.random() * TILE_SIZE;
+                        const bubbleY = obs.y + Math.random() * TILE_SIZE;
+                        ctx.fillStyle = 'rgba(255, 200, 0, 0.6)';
+                        ctx.beginPath();
+                        ctx.arc(bubbleX, bubbleY, 3 + Math.random() * 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else if (obs.type === 'RIVER') {
+                    const time = Date.now() / 1000;
+                    const wave = Math.sin(time * 2 + obs.x * 0.05) * 0.1 + 0.9;
+                    ctx.fillStyle = `rgba(33, 150, 243, ${0.7 * wave})`;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + TILE_SIZE * 0.5);
+                    ctx.bezierCurveTo(
+                        obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.3,
+                        obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.7,
+                        obs.x + TILE_SIZE, obs.y + TILE_SIZE * 0.5
+                    );
+                    ctx.stroke();
+                } else if (obs.type === 'TREE') {
+                    ctx.fillStyle = '#5d4037';
+                    ctx.fillRect(obs.x + TILE_SIZE * 0.4, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.2, TILE_SIZE * 0.4);
+                    
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.4, TILE_SIZE * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.5, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.5, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (obs.type === 'ROCK') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.1, obs.y + TILE_SIZE * 0.9);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.3);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.2);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.9, obs.y + TILE_SIZE * 0.7);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.8, obs.y + TILE_SIZE * 0.9);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.4, obs.y + TILE_SIZE * 0.35);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.55, obs.y + TILE_SIZE * 0.3);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (obs.type === 'WALL') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE, obs.y + TILE_SIZE * 0.5);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.5, obs.y);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.5);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.25, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.25, obs.y + TILE_SIZE);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.75, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.75, obs.y + TILE_SIZE);
+                    ctx.stroke();
+                } else if (obs.type === 'BUSH') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.4, TILE_SIZE * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            treasures.forEach(treasure => {
+                if (!treasure.collected) {
+                    const time = Date.now() / 1000;
+                    const bounce = Math.sin(time * 3) * 3;
+                    
+                    ctx.shadowColor = '#ffd700';
+                    ctx.shadowBlur = 15;
+                    
+                    ctx.fillStyle = '#8d6e63';
+                    ctx.fillRect(treasure.x + 5, treasure.y + 20 + bounce, 40, 25);
+                    
+                    ctx.fillStyle = '#a1887f';
+                    ctx.fillRect(treasure.x + 5, treasure.y + 10 + bounce, 40, 15);
+                    
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(treasure.x + 20, treasure.y + 25 + bounce, 10, 10);
+                    
+                    ctx.shadowBlur = 0;
+                }
+            });
+            
+            ctx.fillStyle = 'rgba(255,215,0,0.1)';
+            ctx.fillRect(canvas.width - 100, 0, 100, canvas.height);
+            
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏁 师傅在这里', canvas.width - 50, 25);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`📍 ${currentLevel.name}`, 10, 25);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.font = '11px Arial';
+            ctx.fillText(currentLevel.description, 10, 42);
+        }
+
+        function showGameOver(title, text, isWin) {
+            gameState = GameState.GAME_OVER;
+            document.getElementById('gameOverTitle').textContent = title;
+            document.getElementById('gameOverText').textContent = text;
+            document.getElementById('gameOverModal').classList.add('show');
+            
+            if (isWin) {
+                document.getElementById('restartBtn').textContent = '再玩一次';
+            } else {
+                document.getElementById('restartBtn').textContent = '重新开始';
+            }
+        }
+
+        function showLevelComplete() {
+            gameState = GameState.LEVEL_COMPLETE;
+            document.getElementById('gameOverTitle').textContent = `第 ${level} 关完成！`;
+            document.getElementById('gameOverText').textContent = `师傅已被解救！准备进入第 ${level + 1} 关...`;
+            document.getElementById('restartBtn').textContent = '进入下一关';
+            document.getElementById('gameOverModal').classList.add('show');
+        }
+
+        function handleCanvasClick(e) {
+            if (gameState !== GameState.PLAYING) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                if (x >= enemy.x && x <= enemy.x + enemy.width &&
+                    y >= enemy.y && y <= enemy.y + enemy.height) {
+                    
+                    enemy.hp -= attackPower;
+                    enemy.hitTimer = 100;
+                    
+                    createParticles(x, y, enemy.color, 5);
+                    createFloatingText(x, y - 10, `-${attackPower}`, '#ff6b6b');
+                    
+                    if (enemy.hp <= 0) {
+                        merit += enemy.merit;
+                        createParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.color, 15);
+                        createFloatingText(enemy.x + enemy.width / 2, enemy.y, `+${enemy.merit} 功德`, '#ffd700');
+                        updateUI();
+                    }
+                    return;
+                }
+            }
+            
+            if (selectedBlock) {
+                const blockData = shopItems[selectedBlock];
+                
+                if (merit >= blockData.cost) {
+                    const blockX = Math.floor(x / TILE_SIZE) * TILE_SIZE;
+                    const blockY = Math.floor(y / TILE_SIZE) * TILE_SIZE;
+                    
+                    const existingBlock = blocks.find(b => b.x === blockX && b.y === blockY);
+                    if (existingBlock) {
+                        createFloatingText(x, y, '这里已有方块！', '#ff6b6b');
+                        return;
+                    }
+                    
+                    const playerRect = {
+                        x: Math.floor(player.x / TILE_SIZE) * TILE_SIZE,
+                        y: Math.floor(player.y / TILE_SIZE) * TILE_SIZE,
+                        width: TILE_SIZE,
+                        height: TILE_SIZE
+                    };
+                    
+                    if (blockX === playerRect.x && blockY === playerRect.y) {
+                        createFloatingText(x, y, '不能放在角色上！', '#ff6b6b');
+                        return;
+                    }
+                    
+                    merit -= blockData.cost;
+                    
+                    if (blockData.type === 'attack') {
+                        attackPower += blockData.attackBonus;
+                        blocks.push({
+                            x: blockX,
+                            y: blockY,
+                            width: TILE_SIZE,
+                            height: TILE_SIZE,
+                            type: 'attack',
+                            color: blockData.color,
+                            attackBonus: blockData.attackBonus
+                        });
+                        createFloatingText(x, y - 10, `攻击力 +${blockData.attackBonus}`, '#4caf50');
+                    } else if (blockData.type === 'heal') {
+                        health = Math.min(100, health + blockData.healAmount);
+                        createFloatingText(x, y - 10, `生命 +${blockData.healAmount}`, '#69f0ae');
+                        createParticles(player.x + player.width / 2, player.y + player.height / 2, '#69f0ae', 10);
+                    }
+                    
+                    createParticles(blockX + TILE_SIZE / 2, blockY + TILE_SIZE / 2, blockData.color, 8);
+                    updateUI();
+                }
+            }
+        }
+
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            if (gameState === GameState.PLAYING) {
+                updatePlayer(deltaTime);
+                updateEnemies(deltaTime);
+                updateParticles(deltaTime);
+                updateFloatingTexts(deltaTime);
+                checkMasterCollision();
+                
+                spawnTimer += deltaTime;
+                if (spawnTimer >= currentLevel.spawnInterval) {
+                    spawnTimer = 0;
+                    if (enemiesSpawned < currentLevel.enemyCount || bossesSpawned < currentLevel.bossCount) {
+                        spawnEnemy();
+                    }
+                }
+            }
+            
+            drawBackground();
+            drawBlocks();
+            drawMaster();
+            enemies.forEach(drawEnemy);
+            drawPlayer();
+            drawParticles();
+            drawFloatingTexts();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            switch (e.key.toLowerCase()) {
+                case 'w':
+                case 'arrowup':
+                    keys.up = true;
+                    break;
+                case 's':
+                case 'arrowdown':
+                    keys.down = true;
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    keys.left = true;
+                    break;
+                case 'd':
+                case 'arrowright':
+                    keys.right = true;
+                    break;
+                case 'escape':
+                    selectedBlock = null;
+                    updateUI();
+                    break;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            switch (e.key.toLowerCase()) {
+                case 'w':
+                case 'arrowup':
+                    keys.up = false;
+                    break;
+                case 's':
+                case 'arrowdown':
+                    keys.down = false;
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    keys.left = false;
+                    break;
+                case 'd':
+                case 'arrowright':
+                    keys.right = false;
+                    break;
+            }
+        });
+
+        canvas.addEventListener('click', handleCanvasClick);
+
+        document.querySelectorAll('.shop-item').forEach(item => {
+            item.addEventListener('click', () => {
+                if (gameState !== GameState.PLAYING) return;
+                
+                const blockType = item.dataset.block;
+                const itemData = shopItems[blockType];
+                
+                if (merit >= itemData.cost) {
+                    if (selectedBlock === blockType) {
+                        selectedBlock = null;
+                    } else {
+                        selectedBlock = blockType;
+                    }
+                    updateUI();
+                }
+            });
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            document.getElementById('startModal').classList.remove('show');
+            initGame();
+            gameState = GameState.PLAYING;
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            document.getElementById('gameOverModal').classList.remove('show');
+            
+            if (gameState === GameState.LEVEL_COMPLETE) {
+                nextLevel();
+            } else {
+                initGame();
+                gameState = GameState.PLAYING;
+            }
+        });
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
