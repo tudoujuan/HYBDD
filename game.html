@@ -281,13 +281,18 @@
             <h2 class="modal-title">好妖不挡道</h2>
             <p class="modal-text">
                 唐僧师徒西天取经，途中遇到无数妖怪阻拦。<br><br>
-                作为孙悟空，你需要：<br>
-                🎮 使用 WASD 或 方向键 移动<br>
-                👆 点击妖怪消灭它们获取功德<br>
-                🏪 在商店购买方块提升攻击力<br>
-                🏆 到达每关终点解救师傅！
+                <strong>🗺️ 三关特色地图：</strong><br>
+                🌳 第1关 - 花果山：茂密森林，探索隐藏宝藏<br>
+                🌊 第2关 - 流沙河：河流阻隔，寻找安全路径<br>
+                🔥 第3关 - 火焰山：熔岩遍布，步步惊心<br><br>
+                <strong>🎮 操作说明：</strong><br>
+                • WASD / 方向键：移动角色<br>
+                • 鼠标点击：消灭妖怪<br>
+                • 商店购买：放置方块提升能力<br>
+                • 探索地图：收集宝箱获得功德<br>
+                • 注意特殊区域：加速区/减速区/治疗区/危险区
             </p>
-            <button class="modal-btn" id="startBtn">开始游戏</button>
+            <button class="modal-btn" id="startBtn">开始冒险</button>
         </div>
     </div>
 
@@ -332,10 +337,29 @@
         let particles = [];
         let floatingTexts = [];
         let master = null;
+        let obstacles = [];
+        let treasures = [];
+        let specialAreas = [];
 
         const TILE_SIZE = 50;
         const MAP_WIDTH = 16;
         const MAP_HEIGHT = 10;
+
+        const OBSTACLE_TYPES = {
+            TREE: { color: '#2e7d32', name: '树木', solid: true, emoji: '🌳' },
+            ROCK: { color: '#795548', name: '石头', solid: true, emoji: '🪨' },
+            WALL: { color: '#5d4037', name: '墙壁', solid: true, emoji: '🧱' },
+            RIVER: { color: '#2196f3', name: '河流', solid: true, emoji: '🌊', damage: 0 },
+            LAVA: { color: '#ff5722', name: '熔岩', solid: false, emoji: '🔥', damage: 5 },
+            BUSH: { color: '#4caf50', name: '灌木', solid: false, emoji: '🌿' }
+        };
+
+        const SPECIAL_AREA_TYPES = {
+            SPEED_BOOST: { color: 'rgba(255, 215, 0, 0.3)', name: '加速区', effect: 'speed', multiplier: 1.5 },
+            SLOW_ZONE: { color: 'rgba(128, 128, 128, 0.3)', name: '减速区', effect: 'speed', multiplier: 0.5 },
+            HEAL_ZONE: { color: 'rgba(105, 240, 174, 0.3)', name: '治疗区', effect: 'heal', amount: 0.1 },
+            DAMAGE_ZONE: { color: 'rgba(255, 87, 34, 0.3)', name: '危险区', effect: 'damage', amount: 0.2 }
+        };
 
         const shopItems = {
             attack1: { cost: 20, attackBonus: 5, type: 'attack', name: '攻击方块 I', color: '#ff6b6b' },
@@ -376,29 +400,181 @@
 
         const levels = [
             {
+                name: '花果山',
+                description: '猴王的故乡，树木茂密的绿色森林',
                 enemyCount: 8,
                 bossCount: 0,
                 masterPosition: { x: 700, y: 250 },
-                spawnInterval: 2000
+                spawnInterval: 2000,
+                theme: {
+                    bgColor1: '#2d5a27',
+                    bgColor2: '#1a3d15',
+                    accentColor: '#4caf50'
+                },
+                levelIndex: 1,
+                treasures: [
+                    { x: 300, y: 100, merit: 30, collected: false },
+                    { x: 500, y: 350, merit: 25, collected: false }
+                ],
+                specialAreas: [
+                    { x: 200, y: 200, width: 100, height: 100, type: 'SPEED_BOOST' },
+                    { x: 600, y: 50, width: 100, height: 100, type: 'HEAL_ZONE' }
+                ]
             },
             {
+                name: '流沙河',
+                description: '汹涌的河流横亘眼前，需要找到安全的路径',
                 enemyCount: 12,
                 bossCount: 1,
                 masterPosition: { x: 700, y: 250 },
-                spawnInterval: 1500
+                spawnInterval: 1500,
+                theme: {
+                    bgColor1: '#1565c0',
+                    bgColor2: '#0d47a1',
+                    accentColor: '#2196f3'
+                },
+                levelIndex: 2,
+                treasures: [
+                    { x: 150, y: 50, merit: 40, collected: false },
+                    { x: 400, y: 400, merit: 35, collected: false },
+                    { x: 650, y: 100, merit: 50, collected: false }
+                ],
+                specialAreas: [
+                    { x: 100, y: 300, width: 150, height: 100, type: 'SLOW_ZONE' },
+                    { x: 550, y: 350, width: 100, height: 100, type: 'SPEED_BOOST' }
+                ]
             },
             {
+                name: '火焰山',
+                description: '炽热的熔岩遍布四周，每一步都要小心翼翼',
                 enemyCount: 15,
                 bossCount: 2,
                 masterPosition: { x: 700, y: 250 },
-                spawnInterval: 1200
+                spawnInterval: 1200,
+                theme: {
+                    bgColor1: '#bf360c',
+                    bgColor2: '#870000',
+                    accentColor: '#ff5722'
+                },
+                levelIndex: 3,
+                treasures: [
+                    { x: 100, y: 150, merit: 60, collected: false },
+                    { x: 350, y: 300, merit: 55, collected: false },
+                    { x: 600, y: 400, merit: 70, collected: false },
+                    { x: 450, y: 50, merit: 80, collected: false }
+                ],
+                specialAreas: [
+                    { x: 250, y: 100, width: 100, height: 100, type: 'DAMAGE_ZONE' },
+                    { x: 500, y: 250, width: 100, height: 100, type: 'HEAL_ZONE' },
+                    { x: 150, y: 350, width: 100, height: 100, type: 'SPEED_BOOST' }
+                ]
             }
         ];
+
+        function generateLevel1Obstacles() {
+            const obs = [];
+            
+            for (let x = 4; x < 8; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'TREE' });
+            }
+            
+            for (let y = 4; y < 8; y++) {
+                obs.push({ x: 250, y: y * TILE_SIZE, type: 'ROCK' });
+            }
+            
+            obs.push({ x: 450, y: 200, type: 'TREE' });
+            obs.push({ x: 500, y: 200, type: 'TREE' });
+            obs.push({ x: 550, y: 200, type: 'TREE' });
+            
+            obs.push({ x: 350, y: 350, type: 'ROCK' });
+            obs.push({ x: 400, y: 350, type: 'ROCK' });
+            obs.push({ x: 450, y: 350, type: 'ROCK' });
+            
+            obs.push({ x: 600, y: 300, type: 'BUSH' });
+            obs.push({ x: 650, y: 300, type: 'BUSH' });
+            
+            return obs;
+        }
+
+        function generateLevel2Obstacles() {
+            const obs = [];
+            
+            for (let y = 0; y < MAP_HEIGHT; y++) {
+                if (y !== 2 && y !== 3 && y !== 7) {
+                    obs.push({ x: 300, y: y * TILE_SIZE, type: 'RIVER' });
+                    obs.push({ x: 350, y: y * TILE_SIZE, type: 'RIVER' });
+                }
+            }
+            
+            for (let y = 0; y < MAP_HEIGHT; y++) {
+                if (y !== 1 && y !== 5 && y !== 8) {
+                    obs.push({ x: 550, y: y * TILE_SIZE, type: 'RIVER' });
+                    obs.push({ x: 600, y: y * TILE_SIZE, type: 'RIVER' });
+                }
+            }
+            
+            obs.push({ x: 150, y: 100, type: 'ROCK' });
+            obs.push({ x: 200, y: 200, type: 'ROCK' });
+            obs.push({ x: 450, y: 150, type: 'TREE' });
+            obs.push({ x: 450, y: 300, type: 'TREE' });
+            
+            return obs;
+        }
+
+        function generateLevel3Obstacles() {
+            const obs = [];
+            
+            for (let x = 1; x < 4; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'LAVA' });
+            }
+            for (let x = 6; x < 9; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 100, type: 'LAVA' });
+            }
+            
+            for (let x = 2; x < 5; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 300, type: 'LAVA' });
+            }
+            for (let x = 8; x < 11; x++) {
+                obs.push({ x: x * TILE_SIZE, y: 300, type: 'LAVA' });
+            }
+            
+            for (let y = 1; y < 4; y++) {
+                obs.push({ x: 200, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            for (let y = 5; y < 8; y++) {
+                obs.push({ x: 200, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            
+            for (let y = 2; y < 5; y++) {
+                obs.push({ x: 450, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            for (let y = 6; y < 9; y++) {
+                obs.push({ x: 450, y: y * TILE_SIZE, type: 'WALL' });
+            }
+            
+            obs.push({ x: 650, y: 50, type: 'ROCK' });
+            obs.push({ x: 650, y: 400, type: 'ROCK' });
+            
+            return obs;
+        }
 
         let currentLevel = levels[0];
         let spawnTimer = 0;
         let enemiesSpawned = 0;
         let bossesSpawned = 0;
+
+        function generateObstaclesForLevel(levelIndex) {
+            switch (levelIndex) {
+                case 1:
+                    return generateLevel1Obstacles();
+                case 2:
+                    return generateLevel2Obstacles();
+                case 3:
+                    return generateLevel3Obstacles();
+                default:
+                    return [];
+            }
+        }
 
         function initGame() {
             merit = 0;
@@ -419,6 +595,10 @@
             spawnTimer = 0;
             enemiesSpawned = 0;
             bossesSpawned = 0;
+            
+            obstacles = generateObstaclesForLevel(1);
+            treasures = JSON.parse(JSON.stringify(currentLevel.treasures));
+            specialAreas = JSON.parse(JSON.stringify(currentLevel.specialAreas));
             
             master = {
                 x: currentLevel.masterPosition.x,
@@ -449,6 +629,10 @@
             enemies = [];
             particles = [];
             floatingTexts = [];
+            
+            obstacles = generateObstaclesForLevel(level);
+            treasures = JSON.parse(JSON.stringify(currentLevel.treasures));
+            specialAreas = JSON.parse(JSON.stringify(currentLevel.specialAreas));
             
             master = {
                 x: currentLevel.masterPosition.x,
@@ -574,10 +758,105 @@
         }
 
         function updatePlayer(deltaTime) {
-            if (keys.up && player.y > 0) player.y -= player.speed;
-            if (keys.down && player.y < canvas.height - player.height) player.y += player.speed;
-            if (keys.left && player.x > 0) player.x -= player.speed;
-            if (keys.right && player.x < canvas.width - player.width) player.x += player.speed;
+            let currentSpeed = player.speed;
+            let speedMultiplier = 1;
+            
+            specialAreas.forEach(area => {
+                const areaRect = { x: area.x, y: area.y, width: area.width, height: area.height };
+                if (checkCollision(player, areaRect)) {
+                    const areaType = SPECIAL_AREA_TYPES[area.type];
+                    if (areaType.effect === 'speed') {
+                        speedMultiplier = areaType.multiplier;
+                    } else if (areaType.effect === 'heal') {
+                        health = Math.min(100, health + areaType.amount);
+                        updateUI();
+                    } else if (areaType.effect === 'damage') {
+                        health -= areaType.amount;
+                        if (health <= 0) {
+                            health = 0;
+                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                        }
+                        updateUI();
+                    }
+                }
+            });
+            
+            currentSpeed = player.speed * speedMultiplier;
+            
+            let newX = player.x;
+            let newY = player.y;
+            
+            if (keys.up) newY -= currentSpeed;
+            if (keys.down) newY += currentSpeed;
+            if (keys.left) newX -= currentSpeed;
+            if (keys.right) newX += currentSpeed;
+            
+            const testRect = { x: newX, y: newY, width: player.width, height: player.height };
+            let canMove = true;
+            
+            obstacles.forEach(obs => {
+                const obsType = OBSTACLE_TYPES[obs.type];
+                if (obsType.solid) {
+                    const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(testRect, obsRect)) {
+                        canMove = false;
+                    }
+                } else if (obsType.damage && obsType.damage > 0) {
+                    const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(testRect, obsRect)) {
+                        health -= obsType.damage * (deltaTime / 1000);
+                        if (health <= 0) {
+                            health = 0;
+                            showGameOver('游戏结束', '师傅被妖怪抓走了...', false);
+                        }
+                        updateUI();
+                    }
+                }
+            });
+            
+            if (canMove) {
+                if (newX >= 0 && newX <= canvas.width - player.width) {
+                    player.x = newX;
+                }
+                if (newY >= 0 && newY <= canvas.height - player.height) {
+                    player.y = newY;
+                }
+            } else {
+                const testX = { x: newX, y: player.y, width: player.width, height: player.height };
+                const testY = { x: player.x, y: newY, width: player.width, height: player.height };
+                
+                let canMoveX = true;
+                let canMoveY = true;
+                
+                obstacles.forEach(obs => {
+                    const obsType = OBSTACLE_TYPES[obs.type];
+                    if (obsType.solid) {
+                        const obsRect = { x: obs.x, y: obs.y, width: TILE_SIZE, height: TILE_SIZE };
+                        if (checkCollision(testX, obsRect)) canMoveX = false;
+                        if (checkCollision(testY, obsRect)) canMoveY = false;
+                    }
+                });
+                
+                if (canMoveX && newX >= 0 && newX <= canvas.width - player.width) {
+                    player.x = newX;
+                }
+                if (canMoveY && newY >= 0 && newY <= canvas.height - player.height) {
+                    player.y = newY;
+                }
+            }
+            
+            treasures.forEach((treasure, index) => {
+                if (!treasure.collected) {
+                    const treasureRect = { x: treasure.x, y: treasure.y, width: TILE_SIZE, height: TILE_SIZE };
+                    if (checkCollision(player, treasureRect)) {
+                        treasure.collected = true;
+                        merit += treasure.merit;
+                        createParticles(treasure.x + TILE_SIZE / 2, treasure.y + TILE_SIZE / 2, '#ffd700', 15);
+                        createFloatingText(treasure.x + TILE_SIZE / 2, treasure.y, `+${treasure.merit} 功德`, '#ffd700');
+                        updateUI();
+                    }
+                }
+            });
             
             player.frameTimer += deltaTime;
             if (player.frameTimer > 200) {
@@ -836,9 +1115,11 @@
         }
 
         function drawBackground() {
+            const theme = currentLevel.theme;
+            
             const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            gradient.addColorStop(0, '#2d5a27');
-            gradient.addColorStop(1, '#1a3d15');
+            gradient.addColorStop(0, theme.bgColor1);
+            gradient.addColorStop(1, theme.bgColor2);
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             
@@ -851,6 +1132,143 @@
                 }
             }
             
+            specialAreas.forEach(area => {
+                const areaType = SPECIAL_AREA_TYPES[area.type];
+                ctx.fillStyle = areaType.color;
+                ctx.fillRect(area.x, area.y, area.width, area.height);
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(area.x, area.y, area.width, area.height);
+                ctx.setLineDash([]);
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(areaType.name, area.x + area.width / 2, area.y + area.height / 2);
+            });
+            
+            obstacles.forEach(obs => {
+                const obsType = OBSTACLE_TYPES[obs.type];
+                
+                if (obs.type === 'LAVA') {
+                    const time = Date.now() / 1000;
+                    const pulse = Math.sin(time * 3 + obs.x + obs.y) * 0.2 + 0.8;
+                    ctx.fillStyle = `rgba(255, ${Math.floor(87 * pulse)}, ${Math.floor(34 * pulse)}, 0.8)`;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    for (let i = 0; i < 3; i++) {
+                        const bubbleX = obs.x + Math.random() * TILE_SIZE;
+                        const bubbleY = obs.y + Math.random() * TILE_SIZE;
+                        ctx.fillStyle = 'rgba(255, 200, 0, 0.6)';
+                        ctx.beginPath();
+                        ctx.arc(bubbleX, bubbleY, 3 + Math.random() * 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else if (obs.type === 'RIVER') {
+                    const time = Date.now() / 1000;
+                    const wave = Math.sin(time * 2 + obs.x * 0.05) * 0.1 + 0.9;
+                    ctx.fillStyle = `rgba(33, 150, 243, ${0.7 * wave})`;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + TILE_SIZE * 0.5);
+                    ctx.bezierCurveTo(
+                        obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.3,
+                        obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.7,
+                        obs.x + TILE_SIZE, obs.y + TILE_SIZE * 0.5
+                    );
+                    ctx.stroke();
+                } else if (obs.type === 'TREE') {
+                    ctx.fillStyle = '#5d4037';
+                    ctx.fillRect(obs.x + TILE_SIZE * 0.4, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.2, TILE_SIZE * 0.4);
+                    
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.4, TILE_SIZE * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.5, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.5, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (obs.type === 'ROCK') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.1, obs.y + TILE_SIZE * 0.9);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.3);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.2);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.9, obs.y + TILE_SIZE * 0.7);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.8, obs.y + TILE_SIZE * 0.9);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.4, obs.y + TILE_SIZE * 0.35);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.55, obs.y + TILE_SIZE * 0.3);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (obs.type === 'WALL') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.fillRect(obs.x, obs.y, TILE_SIZE, TILE_SIZE);
+                    
+                    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE, obs.y + TILE_SIZE * 0.5);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.5, obs.y);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.5);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.25, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.25, obs.y + TILE_SIZE);
+                    ctx.moveTo(obs.x + TILE_SIZE * 0.75, obs.y + TILE_SIZE * 0.5);
+                    ctx.lineTo(obs.x + TILE_SIZE * 0.75, obs.y + TILE_SIZE);
+                    ctx.stroke();
+                } else if (obs.type === 'BUSH') {
+                    ctx.fillStyle = obsType.color;
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.3, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.7, obs.y + TILE_SIZE * 0.6, TILE_SIZE * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(obs.x + TILE_SIZE * 0.5, obs.y + TILE_SIZE * 0.4, TILE_SIZE * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            treasures.forEach(treasure => {
+                if (!treasure.collected) {
+                    const time = Date.now() / 1000;
+                    const bounce = Math.sin(time * 3) * 3;
+                    
+                    ctx.shadowColor = '#ffd700';
+                    ctx.shadowBlur = 15;
+                    
+                    ctx.fillStyle = '#8d6e63';
+                    ctx.fillRect(treasure.x + 5, treasure.y + 20 + bounce, 40, 25);
+                    
+                    ctx.fillStyle = '#a1887f';
+                    ctx.fillRect(treasure.x + 5, treasure.y + 10 + bounce, 40, 15);
+                    
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(treasure.x + 20, treasure.y + 25 + bounce, 10, 10);
+                    
+                    ctx.shadowBlur = 0;
+                }
+            });
+            
             ctx.fillStyle = 'rgba(255,215,0,0.1)';
             ctx.fillRect(canvas.width - 100, 0, 100, canvas.height);
             
@@ -858,6 +1276,15 @@
             ctx.font = 'bold 14px Arial';
             ctx.textAlign = 'center';
             ctx.fillText('🏁 师傅在这里', canvas.width - 50, 25);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`📍 ${currentLevel.name}`, 10, 25);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.font = '11px Arial';
+            ctx.fillText(currentLevel.description, 10, 42);
         }
 
         function showGameOver(title, text, isWin) {
