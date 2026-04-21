@@ -1364,6 +1364,27 @@
                         return;
                     }
                     
+                    const treasureOnSpot = treasures.find(t => 
+                        !t.collected && 
+                        Math.floor(t.x / TILE_SIZE) * TILE_SIZE === blockX && 
+                        Math.floor(t.y / TILE_SIZE) * TILE_SIZE === blockY
+                    );
+                    if (treasureOnSpot) {
+                        createFloatingText(x, y, '这里有宝箱！', '#ff6b6b');
+                        return;
+                    }
+                    
+                    const masterRect = {
+                        x: Math.floor(master.x / TILE_SIZE) * TILE_SIZE,
+                        y: Math.floor(master.y / TILE_SIZE) * TILE_SIZE,
+                        width: TILE_SIZE,
+                        height: TILE_SIZE
+                    };
+                    if (blockX === masterRect.x && blockY === masterRect.y) {
+                        createFloatingText(x, y, '不能放在师傅位置！', '#ff6b6b');
+                        return;
+                    }
+                    
                     merit -= blockData.cost;
                     
                     if (blockData.type === 'attack') {
@@ -1385,6 +1406,8 @@
                     }
                     
                     createParticles(blockX + TILE_SIZE / 2, blockY + TILE_SIZE / 2, blockData.color, 8);
+                    
+                    selectedBlock = null;
                     updateUI();
                 }
             }
